@@ -116,6 +116,56 @@ const membersInScope = () => workers().filter(c => !S.brandF || homeBrands(c).in
 const absCount = (cc, from, to) => { const o = { Cuti: 0, Izin: 0, Sakit: 0, Alpha: 0 }; Object.values(S.absen).forEach(a => { if (a.cc === cc && a.date >= from && a.date <= to && o[a.status] !== undefined) o[a.status]++; }); return o; };
 const absShort = o => STATUS.filter(k => o[k]).map(k => k[0] + o[k]).join(" · ");
 
+/* ---------------- background pilihan sendiri (disimpan di perangkat ini) ---------------- */
+const BGS = [
+  { id: "abu", name: "Abu 3D", src: "bg/abu.jpg", t: "bg/t_abu.jpg" },
+  { id: "hitam", name: "Hitam", src: "bg/hitam.jpg", t: "bg/t_hitam.jpg" },
+  { id: "polos", name: "Putih", src: "bg/polos.jpg", t: "bg/t_polos.jpg" },
+  { id: "langit", name: "Langit malam", src: "bg/langit.jpg", t: "bg/t_langit.jpg" },
+  { id: "batik", name: "Batik", src: "bg/batik.png", t: "bg/t_batik.jpg", tile: "327px 328px" }
+];
+function applyBg() {
+  const id = ls.get("bg") || "abu", root = document.documentElement.style;
+  let src, tile = "";
+  if (id === "custom" && ls.get("bgCustom")) src = ls.get("bgCustom");
+  else { const b = BGS.find(x => x.id === id) || BGS[0]; src = b.src; tile = b.tile || ""; }
+  root.setProperty("--bgimg", `url("${src}")`);
+  root.setProperty("--bgsize", tile || "cover");
+  root.setProperty("--bgrepeat", tile ? "repeat" : "no-repeat");
+}
+function renderBgPop() {
+  const cur = ls.get("bg") || "abu", custom = ls.get("bgCustom");
+  $("bgGrid").innerHTML = BGS.map(b => `<button type="button" class="bgopt" data-bg="${b.id}" aria-pressed="${cur === b.id}"><img src="${b.t}" alt=""><span>${b.name}</span></button>`).join("")
+    + (custom ? `<button type="button" class="bgopt" data-bg="custom" aria-pressed="${cur === "custom"}"><img src="${custom}" alt=""><span>Foto saya</span></button>` : "")
+    + `<button type="button" class="bgopt" data-bg="upload"><span class="up" aria-hidden="true">+</span><span>${custom ? "Ganti foto" : "Upload foto"}</span></button>`;
+}
+function toggleBgPop(open) {
+  const p = $("bgPop"), on = open === undefined ? p.hidden : open;
+  if (on) renderBgPop();
+  p.hidden = !on; $("bgBtn").setAttribute("aria-expanded", on ? "true" : "false");
+}
+applyBg();
+$("bgBtn").addEventListener("click", e => { e.stopPropagation(); toggleBgPop(); });
+document.addEventListener("click", e => { if (!$("bgPop").hidden && !e.target.closest("#bgPop")) toggleBgPop(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bgPop").hidden) { toggleBgPop(false); $("bgBtn").focus(); } });
+$("bgGrid").addEventListener("click", e => {
+  const b = e.target.closest("[data-bg]"); if (!b) return;
+  if (b.dataset.bg === "upload") { $("bgIn").value = ""; $("bgIn").click(); return; }
+  ls.set("bg", b.dataset.bg); applyBg(); renderBgPop();
+});
+$("bgIn").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const img = await loadImage(f), k = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    let url = cv.toDataURL("image/jpeg", 0.82);
+    if (url.length > 2.5e6) url = cv.toDataURL("image/jpeg", 0.6);
+    localStorage.setItem("bgCustom", url); localStorage.setItem("bg", "custom");
+    applyBg(); renderBgPop(); toast("Background diganti");
+  } catch (err) { toast("Foto tidak bisa dipakai. Coba foto lain yang lebih kecil.", 4000); }
+});
+
 /* ---------------- foto ---------------- */
 function ava(c, cls = "") {
   const p = c && S.photos[c.id];
