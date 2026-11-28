@@ -28,7 +28,7 @@
   --shadow:0 1px 2px rgba(60,40,20,.05),0 10px 30px -8px rgba(60,40,20,.14);
   --shadow-lg:0 2px 4px rgba(60,40,20,.06),0 24px 50px -14px rgba(60,40,20,.25);
   --r-xl:22px; --r-lg:14px; --r-md:10px;
-  --pad:max(16px,calc((100% - 1180px) / 2));
+  --pad:max(16px,3vw); /* lebar mengikuti layar: saat di-zoom (Ctrl + / −) isi tetap memenuhi layar */
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -102,7 +102,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .pbtn.cta,.hero-l .pbtn{background:var(--orange);color:#fff;border-radius:10px;padding:13px 26px;font-size:14px;box-shadow:0 10px 22px -10px rgba(207,116,56,.9)}
 .pbtn.cta:hover,.hero-l .pbtn:hover{background:var(--orange-d)}
 .hero-r{border-radius:var(--r-xl);overflow:hidden;position:relative;background:var(--sand);min-height:240px;box-shadow:var(--shadow-lg)}
-.hero-r.cover{aspect-ratio:16/10;min-height:0;width:100%}
+.hero-r.cover{aspect-ratio:16/10;min-height:0;width:100%;max-width:calc(min(620px,64vh) * 1.6);justify-self:end}
 .coverimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .coverph{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:4px;color:var(--ink-2);
   background:radial-gradient(circle at 70% 30%,#f7f2ea,#e4d8c8)}
@@ -159,7 +159,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
 .pcard{background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;gap:12px;min-width:0;box-shadow:var(--shadow);padding:0 0 16px}
 .pcard > :not(.pimg){margin-inline:16px}
-.pimg{aspect-ratio:4/3;background:linear-gradient(135deg,#efe7dc,#ded0bd);display:grid;place-items:center;overflow:hidden}
+.pimg{aspect-ratio:1/1;background:linear-gradient(135deg,#efe7dc,#ded0bd);display:grid;place-items:center;overflow:hidden}
 .pimg img{width:100%;height:100%;object-fit:cover}
 .pimg span{font-family:var(--serif);font-size:54px;color:var(--wood);opacity:.75}
 .phead{display:flex;gap:12px;align-items:center;min-width:0}
