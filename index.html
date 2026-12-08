@@ -50,6 +50,24 @@
 
 
   <div class="bchiprow" id="brandChips" hidden role="group" aria-label="Filter brand"></div>
+  <div class="rkbar" id="rkBar" hidden>
+    <span class="rklbl">Rentang rekap</span>
+    <div class="rkseg" role="group" aria-label="Rentang waktu rekap">
+      <button type="button" data-rk="day">Harian</button><button type="button" data-rk="week">Mingguan</button><button type="button" data-rk="month">Bulanan</button><button type="button" data-rk="custom">Custom</button>
+    </div>
+    <div class="rknav">
+      <button type="button" class="pill icon" id="rkPrev" aria-label="Periode sebelumnya">‹</button>
+      <button type="button" class="rkdate" id="rkDate" aria-haspopup="dialog" aria-controls="rkPop"></button>
+      <button type="button" class="pill icon" id="rkNext" aria-label="Periode berikutnya">›</button>
+    </div>
+    <span class="rknote">Kalender & Export Excel tetap per bulan</span>
+    <div class="rkpop" id="rkPop" hidden role="dialog" aria-label="Pilih rentang tanggal">
+      <div class="rkpre"><button type="button" data-rkp="today">Hari ini</button><button type="button" data-rkp="7">7 hari terakhir</button><button type="button" data-rkp="30">30 hari terakhir</button><button type="button" data-rkp="lastm">Bulan lalu</button></div>
+      <div class="rkcal"><div class="rkhead"><button type="button" class="pill icon" data-rkm="-1" aria-label="Bulan sebelumnya">‹</button><button type="button" class="pill icon rknext" data-rkm="1" aria-label="Bulan berikutnya">›</button></div>
+        <div class="rkmonths" id="rkMonths"></div>
+        <p class="rkhint" id="rkHint">Klik tanggal awal, lalu tanggal akhir.</p></div>
+    </div>
+  </div>
 
   <div id="notice" class="notice" hidden></div>
   <div id="unsent" class="notice unsent" hidden role="status"><span></span><button type="button" class="mini" id="unsentBtn">Kirim sekarang</button></div>

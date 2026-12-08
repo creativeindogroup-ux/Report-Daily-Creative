@@ -477,3 +477,44 @@ details.move summary{cursor:pointer;font-size:13px;color:var(--ink-2);font-weigh
 .bhead .bcode{color:var(--ink);font-size:13px}
 .bcard.total .bhead .bcode{color:#fff}
 .woodband .bcard.total{background:rgba(255,255,255,.92);border-color:#fff}
+
+/* ---------- BAR RENTANG REKAP ---------- */
+.rkbar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-inline:var(--pad);padding:10px 14px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--line);box-shadow:var(--rim),var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);z-index:20}
+.rklbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding-left:4px}
+.rkseg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(17,18,20,.07)}
+.rkseg button{border:0;background:transparent;border-radius:999px;padding:7px 16px;font-size:13.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.rkseg button:hover{background:rgba(255,255,255,.8)}
+.rkseg button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
+.rknav{display:flex;align-items:center;gap:2px}
+.rkdate{display:flex;align-items:center;gap:8px;border:1px solid rgba(17,18,20,.12);background:#fff;border-radius:999px;padding:7px 15px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.rkdate:hover{border-color:var(--ink)}
+.rkdate svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.rknote{margin-left:auto;font-size:11.5px;color:var(--muted)}
+@media (max-width:760px){.rkbar{border-radius:22px}.rknote{margin-left:0}.rkseg{flex-wrap:wrap}}
+.rkpop{position:absolute;top:calc(100% + 8px);left:0;z-index:46;display:grid;grid-template-columns:auto minmax(0,1fr);width:min(720px,calc(100vw - 32px));border-radius:var(--r-lg);overflow:hidden;
+  background:#fff;border:1px solid rgba(17,18,20,.1);box-shadow:0 24px 60px -16px rgba(0,0,0,.45)}
+.rkpre{display:grid;gap:6px;align-content:start;padding:14px;border-right:1px solid var(--hair);background:rgba(17,18,20,.03)}
+.rkpre button{border:1px solid rgba(17,18,20,.12);background:#fff;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.rkpre button:hover{border-color:var(--ink)}
+.rkcal{padding:10px 14px 12px;display:grid;gap:6px;min-width:0}
+.rkhead{display:flex;align-items:center}
+.rkmonths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:-34px;align-items:start}
+.rkm{display:grid;gap:6px;min-width:0}
+.rkm > b{text-align:center;font-size:14px;line-height:28px;height:28px}
+.rkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.rkgrid .h{font-size:10.5px;color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+.rkgrid > button,.rkgrid > span:not(.h){aspect-ratio:1/1;display:grid;place-items:center;font-size:12.5px;border-radius:8px;border:0;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.rkgrid > span.out{color:#c3c6cb;cursor:default}
+.rkgrid > button:hover{background:rgba(17,18,20,.08)}
+.rkgrid > button.mid{background:#dff1ef;border-radius:0}
+.rkgrid > button.end{background:var(--ink);color:#fff;font-weight:700}
+.rkgrid > button.tdy{box-shadow:inset 0 -2px 0 var(--bad)}
+.rkhint{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+@media (max-width:620px){.rkpop{grid-template-columns:1fr}.rkpre{grid-auto-flow:column;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair)}.rkmonths{grid-template-columns:1fr}.rkmonths .rkm + .rkm{display:none}}
+/* tanggal dalam rentang rekap di kalender utama */
+.cell.inrk{background:#dff1ef;border-color:#9fd3cd}
+.cell.inrk.hit{background:var(--ink);box-shadow:0 0 0 2px #2b8a85}
+.cell.rks,.cell.rke{border-color:#2b8a85;box-shadow:inset 0 0 0 2px #2b8a85}
+.rkhead .rknext{margin-left:auto}
+@media (max-width:760px){.rkseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.rkseg button{padding:7px 4px}}

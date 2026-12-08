@@ -79,6 +79,19 @@ const offDays = (cc, wk) => { let n = 0; for (let i = 0; i < 6; i++) { const a =
 /** konten tetap terjadwal saat cuti/izin/sakit, jadi target tidak dipotong */
 const tgtEff = (cc, b, wk) => tgt(cc, b, wk);
 const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+/* ---------- RENTANG REKAP (Harian / Mingguan / Bulanan / Custom) ----------
+   Hanya mengubah angka rekap di layar. Kalender & Export Excel tetap per bulan. */
+const RK0 = (() => { try { return JSON.parse(localStorage.getItem("rk") || "{}") || {}; } catch (e) { return {}; } })();
+const RK = { mode: ["day", "week", "month", "custom"].includes(RK0.mode) ? RK0.mode : "month", anchor: TODAY, cs: RK0.cs || "", ce: RK0.ce || "" };
+const saveRK = () => { try { localStorage.setItem("rk", JSON.stringify({ mode: RK.mode, cs: RK.cs, ce: RK.ce })); } catch (e) {} };
+function rekap() {
+  const fmtR = (a, b) => a === b ? longDate(a) : `${shortD(a)} – ${shortD(b)} ${b.slice(0, 4)}`;
+  if (RK.mode === "day") { const d = RK.anchor; return { first: d, last: d, label: longDate(d), word: d === TODAY ? "hari ini" : "hari itu" }; }
+  if (RK.mode === "week") { const a = monday(RK.anchor), b = add(a, 6); return { first: a, last: b, label: "Minggu " + fmtR(a, b), word: TODAY >= a && TODAY <= b ? "minggu ini" : "minggu itu" }; }
+  if (RK.mode === "custom" && RK.cs && RK.ce) return { first: RK.cs, last: RK.ce, label: fmtR(RK.cs, RK.ce), word: "periode ini" };
+  const { first, last } = range(), [y, m] = S.month.split("-").map(Number);
+  return { first, last, label: BULAN[m - 1] + " " + y, word: TODAY.slice(0, 7) === S.month ? "bulan ini" : "bulan itu", month: true };
+}
 function range() { const [y, m] = S.month.split("-").map(Number); const first = S.month + "-01", last = ds(new Date(y, m, 0)); return { first, last, start: monday(first), end: add(monday(last), 6) }; }
 const curWeek = () => monday(S.sel.startsWith(S.month) ? S.sel : (TODAY.startsWith(S.month) ? TODAY : S.month + "-01"));
 function curBrand() {
@@ -107,14 +120,87 @@ function scopeTarget(wk, sc = scope()) {
 /** brand yang ditampilkan di kartu rekap: DG = brand utama + brand yang ada isian/target */
 function homeBrands(c) {
   if (roleOf(c) !== "dg") return brandsOf(c);
-  const { start, end } = range(), wk = curWeek(), set = new Set(assignedOf(c));
-  Object.values(S.entries).forEach(e => { if (e.cc === c.id && e.date >= start && e.date <= end) set.add(e.brand); });
+  const { start, end } = range(), R = rekap(), wk = curWeek(), set = new Set(assignedOf(c));
+  Object.values(S.entries).forEach(e => { if (e.cc === c.id && ((e.date >= start && e.date <= end) || (e.date >= R.first && e.date <= R.last))) set.add(e.brand); });
   CODES.forEach(b => { if (tgt(c.id, b, wk)) set.add(b); });
   return CODES.filter(b => set.has(b));
 }
 const membersInScope = () => workers().filter(c => !S.brandF || homeBrands(c).includes(S.brandF) || (roleOf(c) === "dg" && !homeBrands(c).length));
 const absCount = (cc, from, to) => { const o = { Cuti: 0, Izin: 0, Sakit: 0, Alpha: 0 }; Object.values(S.absen).forEach(a => { if (a.cc === cc && a.date >= from && a.date <= to && o[a.status] !== undefined) o[a.status]++; }); return o; };
 const absShort = o => STATUS.filter(k => o[k]).map(k => k[0] + o[k]).join(" · ");
+
+/* ---------------- bar rentang rekap ---------------- */
+let rkView = "", rkPick = "";   // bulan yang tampil di pemilih custom, tanggal awal yang sudah diklik
+function renderRange() {
+  const bar = $("rkBar"); if (!bar) return;
+  bar.hidden = !S.ready;
+  bar.querySelectorAll("[data-rk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.rk === RK.mode ? "true" : "false"));
+  const R = rekap();
+  $("rkDate").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${esc(RK.mode === "custom" && !(RK.cs && RK.ce) ? "Pilih tanggal…" : R.label)}</span>`;
+  $("rkPrev").hidden = $("rkNext").hidden = RK.mode === "custom";
+  if (!$("rkPop").hidden) renderRkPop();
+}
+function renderRkPop() {
+  if (!rkView) rkView = (RK.cs || TODAY).slice(0, 7);
+  const [y, m] = rkView.split("-").map(Number), next = ds(new Date(y, m, 1)).slice(0, 7);
+  const a = rkPick || RK.cs, b = rkPick ? "" : RK.ce;
+  const month = ym => {
+    const [yy, mm] = ym.split("-").map(Number), first = ym + "-01", last = ds(new Date(yy, mm, 0));
+    let h = `<div class="rkm"><b>${BULAN[mm - 1]} ${yy}</b><div class="rkgrid">` + ["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x => `<span class="h">${x}</span>`).join("");
+    for (let d = monday(first); d <= add(monday(last), 6); d = add(d, 1)) {
+      const out = d < first || d > last, cls = [out && "out", a && b && d > a && d < b && "mid", (d === a || d === b) && "end", d === TODAY && "tdy"].filter(Boolean).join(" ");
+      h += out ? `<span class="${cls}">${pd(d).getDate()}</span>` : `<button type="button" class="${cls}" data-rkd="${d}">${pd(d).getDate()}</button>`;
+    }
+    return h + "</div></div>";
+  };
+  $("rkMonths").innerHTML = month(rkView) + month(next);
+  $("rkHint").textContent = rkPick ? `Mulai ${longDate(rkPick)} · klik tanggal akhir` : "Klik tanggal awal, lalu tanggal akhir.";
+}
+function setRange(mode, extra = {}) {
+  Object.assign(RK, { mode }, extra);
+  if (mode === "month" && extra.anchor) S.month = extra.anchor.slice(0, 7);
+  saveRK(); renderAll(); renderRange(); refresh();
+}
+function toggleRkPop(open) {
+  const p = $("rkPop"), on = open === undefined ? p.hidden : open;
+  p.hidden = !on; $("rkDate").setAttribute("aria-expanded", on ? "true" : "false");
+  if (on) { rkPick = ""; rkView = (RK.cs || TODAY).slice(0, 7); if (RK.mode !== "custom") rkView = add(TODAY.slice(0, 7) + "-01", -1).slice(0, 7); renderRkPop(); }
+}
+$("rkBar").addEventListener("click", e => {
+  const m = e.target.closest("[data-rk]");
+  if (m) {
+    const mode = m.dataset.rk;
+    if (mode === "custom") { if (RK.mode !== "custom" || !(RK.cs && RK.ce)) RK.mode = "custom"; saveRK(); renderRange(); toggleRkPop(true); if (RK.cs && RK.ce) { renderAll(); refresh(); } return; }
+    toggleRkPop(false); setRange(mode, { anchor: mode === "month" ? S.month + "-01" : TODAY }); return;
+  }
+  if (e.target.closest("#rkDate")) { e.stopPropagation(); toggleRkPop(); return; }
+  if (e.target.closest("#rkPrev, #rkNext")) {
+    const dir = e.target.closest("#rkNext") ? 1 : -1;
+    if (RK.mode === "day") { let d = add(RK.anchor, dir); if (pd(d).getDay() === 0) d = add(d, dir); setRange("day", { anchor: d }); }
+    else if (RK.mode === "week") setRange("week", { anchor: add(monday(RK.anchor), 7 * dir) });
+    else { const [y, mm] = S.month.split("-").map(Number); setRange("month", { anchor: ds(new Date(y, mm - 1 + dir, 1)) }); }
+    return;
+  }
+  const nav = e.target.closest("[data-rkm]");
+  if (nav) { const [y, mm] = rkView.split("-").map(Number); rkView = ds(new Date(y, mm - 1 + +nav.dataset.rkm, 1)).slice(0, 7); renderRkPop(); return; }
+  const pre = e.target.closest("[data-rkp]");
+  if (pre) {
+    const k = pre.dataset.rkp, [y, mm] = TODAY.split("-").map(Number);
+    const r = k === "today" ? [TODAY, TODAY] : k === "lastm" ? [ds(new Date(y, mm - 2, 1)), ds(new Date(y, mm - 1, 0))] : [add(TODAY, -(+k - 1)), TODAY];
+    toggleRkPop(false); setRange("custom", { cs: r[0], ce: r[1] }); return;
+  }
+  const d = e.target.closest("[data-rkd]");
+  if (d) {
+    const v = d.dataset.rkd;
+    if (!rkPick) { rkPick = v; renderRkPop(); return; }
+    const [a, b] = rkPick <= v ? [rkPick, v] : [v, rkPick]; rkPick = "";
+    toggleRkPop(false); setRange("custom", { cs: a, ce: b });
+  }
+});
+// composedPath: tetap mengenali klik di dalam popup walau isinya baru saja digambar ulang
+const inside = (e, ...els) => { const p = e.composedPath(); return els.some(el => el && p.includes(el)); };
+document.addEventListener("click", e => { if (!$("rkPop").hidden && !inside(e, $("rkPop"), $("rkDate"), document.querySelector("[data-rk=custom]"))) toggleRkPop(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("rkPop").hidden) { toggleRkPop(false); $("rkDate").focus(); } });
 
 /* ---------------- background pilihan sendiri (disimpan di perangkat ini) ---------------- */
 const BGS = [
@@ -146,7 +232,7 @@ function toggleBgPop(open) {
 }
 applyBg();
 $("bgBtn").addEventListener("click", e => { e.stopPropagation(); toggleBgPop(); });
-document.addEventListener("click", e => { if (!$("bgPop").hidden && !e.target.closest("#bgPop")) toggleBgPop(false); });
+document.addEventListener("click", e => { if (!$("bgPop").hidden && !e.composedPath().includes($("bgPop"))) toggleBgPop(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bgPop").hidden) { toggleBgPop(false); $("bgBtn").focus(); } });
 $("bgGrid").addEventListener("click", e => {
   const b = e.target.closest("[data-bg]"); if (!b) return;
@@ -284,11 +370,11 @@ const ICO = {
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.5"/></svg>'
 };
 function heroStats() {
-  const { first, last } = range(), es = ents(first, last, { cc: "", brand: S.brandF }).filter(e => roleOf(ccById(e.cc)) !== "sup");
+  const R = rekap(), { first, last } = R, es = ents(first, last, { cc: "", brand: S.brandF }).filter(e => roleOf(ccById(e.cc)) !== "sup");
   const pend = S.isAdmin ? (S.lemburPending || []).length : 0;
   const card = (ico, title, v, unit, sub, href, btn, extra = "") => `<article class="fcard"><div class="fhead"><span class="fico">${ico}</span><div><h3>${title}</h3><p>${sub}</p></div>${extra}</div>
     <div class="fval"><b>${v}</b>${unit ? `<small>${unit}</small>` : ""}</div><a class="gbtn2" href="${href}">${btn}</a></article>`;
-  return `<div class="featrow">${card(ICO.video, "Konten bulan ini", sum(es, "qty"), "konten", "Video, desain & upload seluruh tim", "#kalender", "Lihat kalender", heroRing())}
+  return `<div class="featrow">${card(ICO.video, "Konten " + R.word, sum(es, "qty"), "konten", "Video, desain & upload seluruh tim", "#kalender", "Lihat kalender", heroRing())}
     ${card(ICO.file, "File data", sumFiles(es), "file", "Google Docs & Spreadsheet", "#brand", "Rekap brand")}
     ${card(ICO.clock, "Lembur disetujui", fmt(sumOt(es)), "jam", pend ? pend + " lembur menunggu ACC" : "Hanya lembur yang sudah di-ACC", pend ? "#otPanel" : "#rekap", pend ? "Cek ACC" : "Rekap nama")}</div>`;
 }
@@ -331,8 +417,8 @@ function renderNav() {
 function renderPeople() {
   $("homeView").hidden = !!S.view; if (S.view) return;
   const ae = document.activeElement; if ($("people").contains(ae) && ae.tagName === "INPUT") return;
-  const { first, last } = range(), wk = curWeek(), [y, m] = S.month.split("-").map(Number);
-  $("rekapSub").textContent = `${BULAN[m - 1]} ${y} · minggu ${shortD(wk)} – ${shortD(add(wk, 6))}${S.brandF ? " · brand " + S.brandF + " (" + BNAME[S.brandF] + ")" : ""}`;
+  const R = rekap(), { first, last } = R, wk = curWeek();
+  $("rekapSub").textContent = `${R.label} · target minggu ${shortD(wk)} – ${shortD(add(wk, 6))}${S.brandF ? " · brand " + S.brandF + " (" + BNAME[S.brandF] + ")" : ""}`;
   const list = membersInScope();
   if (!list.length) { $("people").innerHTML = `<div class="emptyband">${!workers().length ? (S.isAdmin ? "Belum ada anggota. Tambahkan di Pengaturan atasan di bawah." : "Daftar anggota belum diisi atasan.") : "Belum ada anggota yang memegang brand ini."}</div>`; return; }
   $("people").innerHTML = list.map(c => {
@@ -347,7 +433,7 @@ function renderPeople() {
       const tCell = S.isAdmin ? `<input class="tin" type="number" min="0" value="${raw || ""}" placeholder="–" data-tcc="${esc(c.id)}" data-tb="${b}" data-tw="${wk}" aria-label="Target ${esc(c.name)} ${b} minggu ini">` : `${t || "–"}`;
       const adj = raw && t !== raw ? ` <small class="adj" title="Disesuaikan karena cuti/izin/sakit">→ ${t}</small>` : "";
       return `<div class="brow${t && wv >= t ? " done" : ""}"><span class="bc">${b}</span><span class="bv">${wv} / ${tCell}${S.isAdmin ? adj : ""} <small>${u} minggu ini</small></span><div class="bar"><i style="width:${p}%"></i></div></div>`;
-    }).join("") || `<div class="prole">Belum ada isian bulan ini${role === "dg" ? " · bisa mengisi semua brand" : ""}</div>`;
+    }).join("") || `<div class="prole">Belum ada isian ${R.word}${role === "dg" ? " · bisa mengisi semua brand" : ""}</div>`;
     const ac = absCount(c.id, first, last), an = STATUS.reduce((a, k) => a + ac[k], 0);
     const plat = role === "admin" ? `<div class="plat"><span>Facebook ${sum(month, "fb")}</span><span>YouTube ${sum(month, "yt")}</span><span>Shopee ${sum(month, "shopee")}</span></div>` : "";
     const ph = S.photosBig[c.id] || S.photos[c.id];
@@ -355,8 +441,8 @@ function renderPeople() {
       <div class="pimg">${ph ? `<img src="${ph}" alt="Foto ${esc(c.name)}" loading="lazy">` : `<span>${esc(initials(c.name))}</span>`}</div>
       <div class="phead"><div style="min-width:0"><div class="pname">${esc(c.name)}</div><div class="prole">${esc(c.jabatan || "Content Creator")}</div></div></div>
       <div style="display:grid;gap:8px">${rows}</div>${plat}
-      <div class="pmeta"><div><b>${sum(month, "qty")}</b><span>${u} bulan ini</span></div><div class="fd"><b>${sumFiles(month)}</b><span>file data</span></div><div class="ot"><b>${fmt(sumOt(month))}j</b><span>lembur</span></div><div class="kd"><b>${month.filter(e => e.kendala).length}</b><span>kendala</span></div><div class="ab" title="${STATUS.map(k => k + " " + ac[k]).join(", ")}"><b>${an}</b><span>${an ? absShort(ac) : "absen"}</span></div></div>
-      <div class="pfoot"><span class="last">${lf ? "Terakhir mengisi " + shortD(ds(lf)) + " " + pad(lf.getHours()) + ":" + pad(lf.getMinutes()) : `${days ? "" : "Belum mengisi bulan ini"}`}</span><button class="pbtn" data-open="${esc(c.id)}">Lihat report</button></div>
+      <div class="pmeta"><div><b>${sum(month, "qty")}</b><span>${u} ${R.word}</span></div><div class="fd"><b>${sumFiles(month)}</b><span>file data</span></div><div class="ot"><b>${fmt(sumOt(month))}j</b><span>lembur</span></div><div class="kd"><b>${month.filter(e => e.kendala).length}</b><span>kendala</span></div><div class="ab" title="${STATUS.map(k => k + " " + ac[k]).join(", ")}"><b>${an}</b><span>${an ? absShort(ac) : "absen"}</span></div></div>
+      <div class="pfoot"><span class="last">${lf ? "Terakhir mengisi " + shortD(ds(lf)) + " " + pad(lf.getHours()) + ":" + pad(lf.getMinutes()) : `${days ? "" : "Belum mengisi " + R.word}`}</span><button class="pbtn" data-open="${esc(c.id)}">Lihat report</button></div>
     </article>`;
   }).join("");
 }
@@ -366,7 +452,7 @@ function renderPersonTop() {
   $("personView").hidden = !S.view; if (!S.view) return;
   const c = ccById(S.view); if (!c) return;
   const bs = brandsOf(c), cur = curBrand(), role = roleOf(c), u = UNIT[role];
-  const { first, last } = range(), wk = curWeek();
+  const R = rekap(), { first, last } = R, wk = curWeek();
   const tabs = (bs.length > 1 ? [["", "Semua brand"]] : []).concat(bs.map(b => [b, BNAME[b]]));
   $("brandHint").textContent = role === "dg" ? "Desain Grafis bisa mengisi report untuk brand mana pun. Pilih brand yang dikerjakan, isi terpisah per brand." : "Report diisi terpisah untuk setiap brand yang dikerjakan.";
   $("brandTabs").innerHTML = tabs.map(([b, n]) => `<button class="tab" role="tab" aria-selected="${b === cur}" data-btab="${b}">${b ? `${b} <small>${esc(n)}</small>` : esc(n)}</button>`).join("");
@@ -383,22 +469,22 @@ function renderPersonTop() {
       <div class="v num">${wv}<small> / ${t || "–"}</small></div>
       ${!cur && shown.length ? `<div class="wkrows">${per}</div>` : `<div class="prog${t && wv >= t ? " done" : ""}"><i style="width:${p}%"></i></div>`}
       <div class="s">${!t ? (rawT ? "" : "Target minggu ini belum diisi atasan") : wv >= t ? "Target minggu ini tercapai" : "Kurang " + (t - wv) + " " + u + " lagi"}${off ? ` · ${off} hari cuti/izin/sakit (target tetap, konten terjadwal)` : ""}</div></div>
-    <div class="stat"><div class="l">Total ${u} bulan ini${cur ? " · " + cur : ""}</div><div class="v num">${sum(mE, "qty")}</div>
+    <div class="stat"><div class="l">Total ${u} ${R.word}${cur ? " · " + cur : ""}</div><div class="v num">${sum(mE, "qty")}</div>
       <div class="s">${role === "admin" ? `Facebook ${sum(mE, "fb")} · YouTube ${sum(mE, "yt")} · Shopee ${sum(mE, "shopee")}` : new Set(mE.map(e => e.date)).size + " hari ada isian"} · <b>${sumFiles(mE)}</b> file data</div></div>
-    <div class="stat ot"><div class="l">Total lembur bulan ini</div><div class="v num">${fmt(sumOt(otAll))}<small> jam</small></div>
+    <div class="stat ot"><div class="l">Total lembur ${R.word}</div><div class="v num">${fmt(sumOt(otAll))}<small> jam</small></div>
       <div class="s">${new Set(otAll.filter(e => otA(e) > 0).map(e => e.date)).size} hari lembur${sumPend(otAll) ? ` · <b class="pend">+${fmt(sumPend(otAll))} j menunggu ACC</b>` : ""} · semua brand${(() => { const o = absCount(c.id, first, last); const t2 = absShort(o); return t2 ? " · " + STATUS.filter(k => o[k]).map(k => k + " " + o[k]).join(", ") : ""; })()}</div></div>`;
 }
 
 /* ---------------- render: kalender ---------------- */
 function renderCal() {
-  const { first, last, start, end } = range(), sc = scope();
+  const { first, last, start, end } = range(), sc = scope(), RKR = rekap();
   $("calSub").textContent = S.view ? (canEdit(S.view) ? (sc.brand ? `Klik tanggal untuk mengisi report brand ${sc.brand}` : "Pilih satu brand di atas untuk mengisi report") : "Klik tanggal untuk melihat report") : "Klik tanggal untuk melihat isian tim" + (S.brandF ? " · brand " + S.brandF : "");
   let h = ["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x => `<div class="h">${x}</div>`).join("");
   for (let mon = start; mon <= end; mon = add(mon, 7)) {
     const dT = scopeTarget(mon, sc) / 6;
     for (let i = 0; i < 7; i++) {
       const s = add(mon, i), es = ents(s, s, sc), v = sum(es, "qty"), o = sumOt(es), sun = pd(s).getDay() === 0, out = s < first || s > last;
-      const cls = ["cell", sun && "sun", out && "out", es.length && (dT && v >= dT ? "hit" : "has"), s === S.sel && "sel", s === TODAY && "today"].filter(Boolean).join(" ");
+      const cls = ["cell", sun && "sun", out && "out", es.length && (dT && v >= dT ? "hit" : "has"), s === S.sel && "sel", s === TODAY && "today", !RKR.month && s >= RKR.first && s <= RKR.last && "inrk", !RKR.month && s === RKR.first && "rks", !RKR.month && s === RKR.last && "rke"].filter(Boolean).join(" ");
       let abd = "";
       if (sc.cc) { const a = absOf(sc.cc, s); if (a) abd = `<span class="abdg st-${a.status}">${a.status}</span>`; }
       else { const n = membersInScope().filter(c => absOf(c.id, s)).length; if (n) abd = `<span class="abdg">${n} absen</span>`; }
@@ -410,7 +496,7 @@ function renderCal() {
 
 /* ---------------- render: ringkasan per minggu ---------------- */
 function renderSummary() {
-  const { first, last } = range(), [y, m] = S.month.split("-").map(Number);
+  const R = rekap(), { first, last } = R;
   const c = S.view ? ccById(S.view) : null, role = c ? roleOf(c) : "";
   const brands = c ? (role === "dg" ? CODES.filter(b => homeBrands(c).includes(b)) : brandsOf(c)) : (S.brandF ? [S.brandF] : CODES);
   const agg = es => {
@@ -430,10 +516,10 @@ function renderSummary() {
   const card = (b, v, total) => {
     const empty = !v.cc && !v.dg && !v.adm && !v.files;
     return `<article class="bcard${total ? " total" : ""}${empty && !total ? " empty" : ""}">
-      <div class="bhead">${total ? `${c ? ava(c) : `<span class="bcode">All</span>`}<div><b>${c ? esc(c.name) : "Semua brand"}</b><span>${BULAN[m - 1]} ${y}</span></div>` : `<span class="bcode">${b}</span><div><b>${esc(BNAME[b])}</b><span>${empty ? "Belum ada isian" : !c ? v.n + " orang · " + v.days + " hari" : v.days + " hari ada isian"}</span></div>`}</div>
+      <div class="bhead">${total ? `${c ? ava(c) : `<span class="bcode">All</span>`}<div><b>${c ? esc(c.name) : "Semua brand"}</b><span>${esc(R.label)}</span></div>` : `<span class="bcode">${b}</span><div><b>${esc(BNAME[b])}</b><span>${empty ? "Belum ada isian" : !c ? v.n + " orang · " + v.days + " hari" : v.days + " hari ada isian"}</span></div>`}</div>
       <div class="bmetrics">${body(v)}</div></article>`;
   };
-  $("sumSub").textContent = `${c ? c.name : "All Creative"} · ${BULAN[m - 1]} ${y} · video Content Creator, desain Desain Grafis, upload Admin dan file data per brand`;
+  $("sumSub").textContent = `${c ? c.name : "All Creative"} · ${R.label} · video Content Creator, desain Desain Grafis, upload Admin dan file data per brand`;
   $("brandGrid").innerHTML = card("", tot, true) + brands.map(b => card(b, agg(monthEs.filter(e => e.brand === b)), false)).join("");
 }
 
@@ -671,6 +757,7 @@ function renderAlert() {
 }
 function renderAll() {
   renderAlert();
+  renderRange();
   renderHero(); renderNav(); renderOtPanel(); renderPeople(); renderPersonTop(); renderCal(); renderSummary();
   const key = [S.view, S.sel, curBrand(), S.ccs.length, S.isAdmin].join("|"), dp = $("dayPanel");
   if (!(dp.contains(document.activeElement) && key === lastDay && document.activeElement.tagName !== "BUTTON")) renderDay();
@@ -828,7 +915,7 @@ function saveCfg() {
 
 async function refresh() {
   if (!SESSION) return;
-  const my = ++S.seq, { start, end } = range();
+  const my = ++S.seq, R0 = range(), RR = rekap(), start = R0.start < RR.first ? R0.start : RR.first, end = R0.end > RR.last ? R0.end : RR.last;
   let r;
   try { r = await api("load", { start, end }); }
   catch (e) {
