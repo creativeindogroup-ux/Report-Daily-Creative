@@ -518,3 +518,16 @@ details.move summary{cursor:pointer;font-size:13px;color:var(--ink-2);font-weigh
 .cell.rks,.cell.rke{border-color:#2b8a85;box-shadow:inset 0 0 0 2px #2b8a85}
 .rkhead .rknext{margin-left:auto}
 @media (max-width:760px){.rkseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.rkseg button{padding:7px 4px}}
+
+/* ---------- rekap lembur per tanggal ---------- */
+.otlist{list-style:none;margin:6px 0 0;padding:8px 0 0;border-top:1px solid var(--hair);display:grid;gap:2px;max-height:220px;overflow:auto}
+.otlist.empty-ot{font-size:12px;color:var(--muted)}
+.otrow{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:0;background:transparent;border-radius:8px;padding:5px 6px;font-size:12.5px;color:var(--ink);cursor:pointer;text-align:left}
+.otrow:hover{background:rgba(17,18,20,.06)}
+.otd{font-weight:600}
+.otb{font-size:11px;font-weight:700;background:var(--ink);color:#fff;border-radius:999px;padding:1px 8px}
+.oth{font-weight:700;color:var(--ot);white-space:nowrap;text-align:right}
+.oth small{font-weight:600;color:var(--warn);font-size:11px}
+.otrow.ls-tolak .oth{color:var(--bad);text-decoration:line-through}
+.otrow.ls-tolak .oth small{color:var(--bad)}
+@media (max-width:760px){.stats .stat.ot{grid-column:1/-1}}

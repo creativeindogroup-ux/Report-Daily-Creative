@@ -447,6 +447,24 @@ function renderPeople() {
   }).join("");
 }
 
+/* rekap lembur per tanggal (mengikuti rentang rekap), di bawah total lembur */
+function otList(es) {
+  const rows = es.filter(e => +e.lembur > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.brand < b.brand ? -1 : 1);
+  if (!rows.length) return `<div class="otlist empty-ot">Tidak ada lembur di rentang ini.</div>`;
+  const ST = { acc: "", pending: "menunggu ACC", tolak: "ditolak" };
+  return `<ul class="otlist" aria-label="Rekap lembur per tanggal">${rows.map(e => {
+    const st = lstat(e), d = pd(e.date);
+    return `<li><button type="button" class="otrow ls-${st}" data-otd="${e.date}" title="Buka report ${longDate(e.date)}">
+      <span class="otd">${HARI[d.getDay()].slice(0, 3)}, ${shortD(e.date)}</span><span class="otb">${e.brand}</span>
+      <span class="oth">${fmt(+e.lembur)} j${ST[st] ? ` <small>${ST[st]}</small>` : ""}</span></button></li>`;
+  }).join("")}</ul>`;
+}
+document.addEventListener("click", e => {
+  const r = e.target.closest("[data-otd]"); if (!r) return;
+  S.sel = r.dataset.otd; S.month = S.sel.slice(0, 7); lastDay = ""; renderAll(); refresh();
+  setTimeout(() => $("dayPanel").scrollIntoView({ behavior: RM, block: "start" }), 60);
+});
+
 /* ---------------- render: halaman orang (tab brand + statistik) ---------------- */
 function renderPersonTop() {
   $("personView").hidden = !S.view; if (!S.view) return;
@@ -472,7 +490,8 @@ function renderPersonTop() {
     <div class="stat"><div class="l">Total ${u} ${R.word}${cur ? " · " + cur : ""}</div><div class="v num">${sum(mE, "qty")}</div>
       <div class="s">${role === "admin" ? `Facebook ${sum(mE, "fb")} · YouTube ${sum(mE, "yt")} · Shopee ${sum(mE, "shopee")}` : new Set(mE.map(e => e.date)).size + " hari ada isian"} · <b>${sumFiles(mE)}</b> file data</div></div>
     <div class="stat ot"><div class="l">Total lembur ${R.word}</div><div class="v num">${fmt(sumOt(otAll))}<small> jam</small></div>
-      <div class="s">${new Set(otAll.filter(e => otA(e) > 0).map(e => e.date)).size} hari lembur${sumPend(otAll) ? ` · <b class="pend">+${fmt(sumPend(otAll))} j menunggu ACC</b>` : ""} · semua brand${(() => { const o = absCount(c.id, first, last); const t2 = absShort(o); return t2 ? " · " + STATUS.filter(k => o[k]).map(k => k + " " + o[k]).join(", ") : ""; })()}</div></div>`;
+      <div class="s">${new Set(otAll.filter(e => otA(e) > 0).map(e => e.date)).size} hari lembur${sumPend(otAll) ? ` · <b class="pend">+${fmt(sumPend(otAll))} j menunggu ACC</b>` : ""} · semua brand${(() => { const o = absCount(c.id, first, last); const t2 = absShort(o); return t2 ? " · " + STATUS.filter(k => o[k]).map(k => k + " " + o[k]).join(", ") : ""; })()}</div>
+      ${otList(otAll)}</div>`;
 }
 
 /* ---------------- render: kalender ---------------- */
