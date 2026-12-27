@@ -78,7 +78,7 @@ const offDays = (cc, wk) => { let n = 0; for (let i = 0; i < 6; i++) { const a =
 /** target efektif = target × hari kerja tersisa / 6 */
 /** konten tetap terjadwal saat cuti/izin/sakit, jadi target tidak dipotong */
 const tgtEff = (cc, b, wk) => tgt(cc, b, wk);
-const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+const initials = n => String(n || "?").replace(/^\s*\d+\s*[-.]\s*/, "").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
 /* ---------- RENTANG REKAP (Harian / Mingguan / Bulanan / Custom) ----------
    Hanya mengubah angka rekap di layar. Kalender & Export Excel tetap per bulan. */
 const RK0 = (() => { try { return JSON.parse(localStorage.getItem("rk") || "{}") || {}; } catch (e) { return {}; } })();
@@ -202,12 +202,6 @@ $("rkBar").addEventListener("click", e => {
 const inside = (e, ...els) => { const p = e.composedPath(); return els.some(el => el && p.includes(el)); };
 document.addEventListener("click", e => { if (!$("rkPop").hidden && !inside(e, $("rkPop"), $("rkDate"), document.querySelector("[data-rk=custom]"))) toggleRkPop(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("rkPop").hidden) { toggleRkPop(false); $("rkDate").focus(); } });
-
-/* ---------------- kunci zoom: layout tetap seperti desain ----------------
-   Ctrl/⌘ + scroll, cubit di trackpad, dan Ctrl/⌘ + / − diblokir. Ctrl/⌘ + 0 tetap boleh untuk kembali ke 100%. */
-window.addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
-window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_"].includes(e.key)) e.preventDefault(); });
-["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
 /* ---------------- background pilihan sendiri (disimpan di perangkat ini) ---------------- */
 const BGS = [
