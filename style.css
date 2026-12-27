@@ -25,7 +25,7 @@
   --rim:inset 0 1px 0 rgba(255,255,255,.9);
   --r-xl:26px; --r-lg:20px; --r-md:14px;
   --pad:max(16px,3vw);
-  --bgimg:url("bg/abu.jpg"); --bgsize:cover; --bgrepeat:no-repeat;
+  --bgimg:url("bg/abu.jpg"); --bgsize:cover; --bgrepeat:no-repeat; --railw:0px;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -531,3 +531,18 @@ details.move summary{cursor:pointer;font-size:13px;color:var(--ink-2);font-weigh
 .otrow.ls-tolak .oth{color:var(--bad);text-decoration:line-through}
 .otrow.ls-tolak .oth small{color:var(--bad)}
 @media (max-width:760px){.stats .stat.ot{grid-column:1/-1}}
+
+/* ---------- SIDEBAR (rail) dasar; tiap tema mengatur bentuknya ---------- */
+.rail{position:fixed;z-index:31;left:16px;top:calc(16px + var(--abh,0px));bottom:16px;width:calc(var(--railw) - 28px);display:flex;flex-direction:column;gap:14px;padding:14px 10px;overflow:auto}
+.rprof{display:grid;justify-items:center;gap:8px;text-align:center}
+.rava{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(17,18,20,.1);font-weight:700;flex:none}
+.rava img{width:100%;height:100%;object-fit:cover}
+.rhi{display:none}
+.rlinks,.rfoot{display:grid;gap:6px}
+.rfoot{margin-top:auto}
+.ritem{display:flex;align-items:center;justify-content:center;gap:12px;height:44px;border-radius:14px;color:inherit;text-decoration:none;font-weight:600;font-size:13.5px}
+.ritem svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ritem span{display:none}
+body.has-rail .page{padding-left:var(--railw)}
+body.has-rail .alertbar{margin-left:calc(-1 * var(--railw));padding-left:calc(var(--railw) + var(--pad))}
+@media (max-width:900px){.rail{display:none!important}body.has-rail .page{padding-left:0}body.has-rail .alertbar{margin-left:0;padding-left:var(--pad)}}

@@ -136,6 +136,7 @@ function renderRange() {
   bar.hidden = !S.ready;
   bar.querySelectorAll("[data-rk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.rk === RK.mode ? "true" : "false"));
   const R = rekap();
+  $("rkDate").title = "Rentang ini hanya untuk angka rekap. Kalender & Export Excel tetap per bulan.";
   $("rkDate").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${esc(RK.mode === "custom" && !(RK.cs && RK.ce) ? "Pilih tanggal…" : R.label)}</span>`;
   $("rkPrev").hidden = $("rkNext").hidden = RK.mode === "custom";
   if (!$("rkPop").hidden) renderRkPop();
@@ -211,7 +212,10 @@ const BGS = [
   { id: "batik", name: "Batik", src: "bg/batik.png", t: "bg/t_batik.jpg", tile: "327px 328px" }
 ];
 function applyBg() {
-  const id = ls.get("bg") || "abu", root = document.documentElement.style;
+  const id = ls.get("bg") || "", root = document.documentElement.style;
+  const none = !id || (id === "custom" && !ls.get("bgCustom"));
+  document.documentElement.classList.toggle("userbg", !none);
+  if (none) { ["--bgimg", "--bgsize", "--bgrepeat"].forEach(k => root.removeProperty(k)); return; }
   let src, tile = "";
   if (id === "custom" && ls.get("bgCustom")) src = ls.get("bgCustom");
   else { const b = BGS.find(x => x.id === id) || BGS[0]; src = b.src; tile = b.tile || ""; }
@@ -220,8 +224,8 @@ function applyBg() {
   root.setProperty("--bgrepeat", tile ? "repeat" : "no-repeat");
 }
 function renderBgPop() {
-  const cur = ls.get("bg") || "abu", custom = ls.get("bgCustom");
-  $("bgGrid").innerHTML = BGS.map(b => `<button type="button" class="bgopt" data-bg="${b.id}" aria-pressed="${cur === b.id}"><img src="${b.t}" alt=""><span>${b.name}</span></button>`).join("")
+  const cur = ls.get("bg") || "", custom = ls.get("bgCustom");
+  $("bgGrid").innerHTML = `<button type="button" class="bgopt" data-bg="" aria-pressed="${!cur}"><span class="up" aria-hidden="true">✦</span><span>Bawaan tema</span></button>` + BGS.map(b => `<button type="button" class="bgopt" data-bg="${b.id}" aria-pressed="${cur === b.id}"><img src="${b.t}" alt=""><span>${b.name}</span></button>`).join("")
     + (custom ? `<button type="button" class="bgopt" data-bg="custom" aria-pressed="${cur === "custom"}"><img src="${custom}" alt=""><span>Foto saya</span></button>` : "")
     + `<button type="button" class="bgopt" data-bg="upload"><span class="up" aria-hidden="true">+</span><span>${custom ? "Ganti foto" : "Upload foto"}</span></button>`;
 }
@@ -237,7 +241,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bgPop"
 $("bgGrid").addEventListener("click", e => {
   const b = e.target.closest("[data-bg]"); if (!b) return;
   if (b.dataset.bg === "upload") { $("bgIn").value = ""; $("bgIn").click(); return; }
-  ls.set("bg", b.dataset.bg); applyBg(); renderBgPop();
+  if (b.dataset.bg) ls.set("bg", b.dataset.bg); else localStorage.removeItem("bg");
+  applyBg(); renderBgPop();
 });
 $("bgIn").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -378,28 +383,113 @@ function heroStats() {
     ${card(ICO.file, "File data", sumFiles(es), "file", "Google Docs & Spreadsheet", "#brand", "Rekap brand")}
     ${card(ICO.clock, "Lembur disetujui", fmt(sumOt(es)), "jam", pend ? pend + " lembur menunggu ACC" : "Hanya lembur yang sudah di-ACC", pend ? "#otPanel" : "#rekap", pend ? "Cek ACC" : "Rekap nama")}</div>`;
 }
+/* sapaan sesuai jam + nama tanpa nomor urut */
+function greetName() {
+  const me = ccById(S.me);
+  if (me) return me.name.replace(/^\s*\d+\s*[-.]\s*/, "");
+  const u = (S.email || "").split("@")[0].replace(/[._\d]+/g, " ").trim();
+  return u ? u[0].toUpperCase() + u.slice(1) : "";
+}
+function greeting() {
+  const h = new Date().getHours(), w = h < 11 ? "pagi" : h < 15 ? "siang" : h < 18 ? "sore" : "malam", n = greetName();
+  return `Selamat ${w}${n ? ", " + n : ""} 👋`;
+}
+/* sidebar: profil + pintasan bagian dashboard */
+const RICO = {
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.3 2.6 3.8 5.5"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  brand: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  ot: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  bg: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'
+};
+function renderRail() {
+  const r = $("rail"); if (!r) return;
+  r.hidden = !S.ready; document.body.classList.toggle("has-rail", !!S.ready);
+  if (!S.ready) return;
+  const me = ccById(S.me), ph = me && (S.photosBig[me.id] || S.photos[me.id]), nm = greetName();
+  const item = (k, label, attrs, on) => `<a class="ritem${on ? " on" : ""}" ${attrs} title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${RICO[k]}</svg><span>${label}</span></a>`;
+  const html = `<button type="button" class="rmin" data-rmin aria-label="${document.body.classList.contains("rail-min") ? "Perbesar menu" : "Perkecil menu"}" title="Perkecil / perbesar menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="rprof"><div class="rava">${ph ? `<img src="${ph}" alt="">` : `<span>${esc(initials(nm || "?"))}</span>`}</div>
+      <div class="rhi"><small>${esc(greeting().replace(/,.*$/, "").replace(" 👋", ""))}</small><b>${esc(nm)}</b></div></div>
+    <nav class="rlinks" aria-label="Bagian dashboard">
+      ${item("home", "Beranda", 'href="#top" data-home', !S.view)}
+      ${me && roleOf(me) !== "sup" ? item("me", "Report saya", `href="#top" data-open="${esc(me.id)}"`, S.view === me.id) : ""}
+      ${item("people", "Rekap nama", 'href="#rekap" data-rgo="rekap"')}
+      ${item("cal", "Kalender", 'href="#kalender"')}
+      ${item("brand", "Rekap brand", 'href="#brand"')}
+      ${S.isAdmin ? item("ot", "Lembur ACC", 'href="#otPanel" data-rgo="otPanel"') : ""}
+      ${S.isAdmin ? item("set", "Pengaturan", 'href="#setBox" data-openset') : ""}
+    </nav>
+    <div class="rfoot">${item("bg", "Background", 'href="#" data-rbg')}${item("out", "Keluar", 'href="#" data-rout')}</div>`;
+  if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; }
+}
+try { if (localStorage.getItem("railMin") === "1") document.body.classList.add("rail-min"); } catch (e) {}
+$("rail").addEventListener("click", e => {
+  if (e.target.closest("[data-rmin]")) { const on = document.body.classList.toggle("rail-min"); try { localStorage.setItem("railMin", on ? "1" : "0"); } catch (x) {} $("rail").dataset.h = ""; renderRail(); return; }
+  const a = e.target.closest("a"); if (!a) return;
+  if (a.hasAttribute("data-rbg")) { e.preventDefault(); e.stopPropagation(); toggleBgPop(); return; }
+  if (a.hasAttribute("data-rout")) { e.preventDefault(); $("logoutBtn").click(); return; }
+  if (a.hasAttribute("data-openset")) { $("setBox").open = true; }
+  if (a.dataset.rgo && S.view) { e.preventDefault(); openView(""); setTimeout(() => { const t = $(a.dataset.rgo); if (t && !t.hidden) t.scrollIntoView({ behavior: RM }); }, 80); }
+});
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#16302a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderHero() {
-  const h = $("hero"), [y, m] = S.month.split("-").map(Number), per = BULAN[m - 1] + " " + y;
+  const h = $("hero"), R = rekap(), cover = S.photosBig.__cover || S.photos.__cover;
+  h.style.setProperty("--cover", cover ? `url("${cover}")` : "none");
   if (!S.view) {
-    const me = ccById(S.me), cover = S.photosBig.__cover || S.photos.__cover;
-    h.className = "hero home";
-    h.innerHTML = `<div class="hero-in"><div class="hero-l"><span class="hpill">Divisi Creative Indogroup · ${per}</span>
-      <h1>Daily Report<br>Creative</h1>
-      <p class="hsub">Laporan harian konten video, desain grafis dan upload admin untuk tujuh brand batik Indo Group.</p>
-      <div class="hfoot">${me && roleOf(me) !== "sup" ? `<button class="pbtn cta" data-open="${esc(me.id)}">Isi report saya</button>` : `<a class="pbtn cta" href="#rekap">Lihat rekap tim</a>`}</div></div>
-      <div class="hero-r cover">${cover ? `<img class="coverimg" src="${cover}" alt="Cover tim Creative Indogroup">` : `<div class="coverph"><b>Cover tim</b><span>Foto 16:9, misalnya foto tim atau studio</span></div>`}
-      ${S.isAdmin ? `<button class="photo-btn" data-photo="__cover">${cover ? "Ganti cover" : "Tambah cover"}</button>` : ""}</div></div>
-      ${heroStats()}`;
+    const me = ccById(S.me), es = ents(R.first, R.last, { cc: "", brand: S.brandF }).filter(e => roleOf(ccById(e.cc)) !== "sup");
+    h.className = "hero home banner" + (cover ? "" : " nocover");
+    h.innerHTML = `<div class="bn-in"><span class="bn-badge">${CHECK}Divisi Creative Indo Group</span>
+      <h1>Daily Report Creative</h1>
+      <div class="bn-row"><span class="bn-meta">${esc(greeting())} · <b>${sum(es, "qty")}</b> konten ${R.word} · ${workers().length} anggota</span><span class="grow"></span>
+        ${me && roleOf(me) !== "sup" ? `<button class="pbtn cta" data-open="${esc(me.id)}">Isi report saya</button>` : `<a class="pbtn ghostw" href="#rekap">Lihat rekap tim</a>`}
+        ${S.isAdmin ? `<button class="bn-btn" data-photo="__cover">${cover ? "Ganti cover" : "Tambah cover"}</button>` : ""}</div></div>`;
     return;
   }
   const c = ccById(S.view); if (!c) return;
-  h.className = "hero person";
-  h.innerHTML = `<div class="hero-in"><div class="hero-l"><span class="eyebrow">${esc(c.jabatan || "Content Creator")}</span>
-    <h1>${esc(c.name)}</h1><span class="hpill">${roleOf(c) === "dg" ? "Bisa mengisi semua brand" + (assignedOf(c).length ? " · utama " + assignedOf(c).join(", ") : "") : brandsOf(c).map(b => esc(b + " · " + BNAME[b])).join("&nbsp;&nbsp;|&nbsp;&nbsp;")}</span>
-    <div class="hfoot"><span class="arrow"></span><button class="pbtn" data-home>Kembali ke All Creative</button></div></div>
-    <div class="hero-r square">${S.photos[c.id] ? `<img class="bigphoto" src="${S.photosBig[c.id] || S.photos[c.id]}" alt="Foto ${esc(c.name)}">` : `<span class="initials">${esc(initials(c.name))}</span>`}
-    ${canEdit(c.id) ? `<button class="photo-btn" data-photo="${esc(c.id)}">${S.photos[c.id] ? "Ganti foto" : "Tambah foto"}</button>` : ""}</div></div>`;
+  const ph = S.photosBig[c.id] || S.photos[c.id];
+  h.className = "hero person banner" + (cover ? "" : " nocover");
+  h.innerHTML = `<div class="bn-in"><div class="bn-person">
+      <div class="bn-photo">${ph ? `<img src="${ph}" alt="Foto ${esc(c.name)}">` : `<span>${esc(initials(c.name))}</span>`}
+        ${canEdit(c.id) ? `<button class="bn-btn sm" data-photo="${esc(c.id)}">${S.photos[c.id] ? "Ganti foto" : "Tambah foto"}</button>` : ""}</div>
+      <div class="bn-txt"><span class="bn-badge">${CHECK}${esc(c.jabatan || "Content Creator")}</span><h1>${esc(c.name)}</h1>
+        <div class="bn-row"><span class="bn-meta">${roleOf(c) === "dg" ? "Bisa mengisi semua brand" + (assignedOf(c).length ? " · utama " + assignedOf(c).join(", ") : "") : brandsOf(c).map(b => esc(b + " · " + BNAME[b])).join(" &nbsp;|&nbsp; ")}</span><span class="grow"></span>
+        <button class="bn-btn" data-home>‹ Kembali ke All Creative</button></div></div></div></div>`;
 }
+/* kolom kanan: rekap periode, top creator, kendala terbaru */
+function renderSide() {
+  const el = $("side"); if (!el) return;
+  const R = rekap(), c = S.view ? ccById(S.view) : null;
+  const es = ents(R.first, R.last, { cc: c ? c.id : "", brand: c ? "" : S.brandF }).filter(e => roleOf(ccById(e.cc)) !== "sup");
+  const pend = S.isAdmin && !c ? (S.lemburPending || []).length : sumPend(es);
+  const stat = (k, v, u, sub, ico) => `<div class="sd-stat"><span class="sd-ico">${ICO[ico]}</span><div><small>${k}</small><b>${v} <i>${u}</i></b>${sub ? `<em>${sub}</em>` : ""}</div></div>`;
+  let h = `<section class="sd-card"><div class="sd-head"><h3>Rekap ${c ? esc(c.name.replace(/^\s*\d+\s*[-.]\s*/, "")) : "tim"}</h3><span>${esc(R.label)}</span></div>
+    ${stat("Konten", sum(es, "qty"), "konten", c ? "" : "video, desain & upload", "video")}
+    ${stat("File data", sumFiles(es), "file", "Docs & Spreadsheet", "file")}
+    ${stat("Lembur disetujui", fmt(sumOt(es)), "jam", pend ? (S.isAdmin && !c ? pend + " lembur menunggu ACC" : "+" + fmt(pend) + " j menunggu ACC") : "", "clock")}</section>`;
+  if (!c) {
+    h += `<section class="sd-card sd-day"><div class="sd-head"><h3>Report harian</h3><span>Klik tanggal di kalender</span></div><div class="daycard">${teamDayHTML(S.sel)}</div></section>`;
+  } else {
+    const last = es.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5);
+    h += `<section class="sd-card"><div class="sd-head"><h3>Report terakhir</h3><span>${esc(R.label)}</span></div>${last.length ? last.map(e =>
+      `<button type="button" class="sd-row" data-otd="${e.date}"><span class="sd-av sq">${e.brand}</span><span class="sd-t"><b>${HARI[pd(e.date).getDay()].slice(0, 3)}, ${shortD(e.date)}</b><small>${e.qty || 0} ${UNIT[roleOf(c)]}${+e.lembur ? " · lembur " + fmt(+e.lembur) + " j" : ""}</small></span><span class="sd-go" aria-hidden="true">›</span></button>`).join("")
+      : `<p class="sd-empty">Belum ada isian ${esc(R.word)}.</p>`}</section>`;
+  }
+  const kd = es.filter(e => (e.kendala || "").trim()).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6);
+  h += `<section class="sd-card mint"><div class="sd-head"><h3>Kendala terbaru</h3><span>${kd.length ? kd.length + " catatan" : ""}</span></div>${kd.length ? kd.map(e => {
+    const w = ccById(e.cc);
+    return `<button type="button" class="sd-note" data-kd-cc="${esc(e.cc)}" data-kd-d="${e.date}"><small>${esc(w ? w.name : e.cc)} · ${shortD(e.date)} · ${e.brand}</small><span>${esc(e.kendala)}</span>${e.solusi ? `<em>Solusi: ${esc(e.solusi)}</em>` : ""}</button>`;
+  }).join("") : `<p class="sd-empty">Tidak ada kendala di ${esc(R.word)}. 🎉</p>`}</section>`;
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+}
+document.addEventListener("click", e => {
+  const k = e.target.closest("[data-kd-cc]"); if (!k) return;
+  S.sel = k.dataset.kdD; S.month = S.sel.slice(0, 7); openView(k.dataset.kdCc); refresh();
+  setTimeout(() => $("dayPanel").scrollIntoView({ behavior: RM, block: "start" }), 60);
+});
 function renderNav() {
   const [y, m] = S.month.split("-").map(Number); $("monthLbl").textContent = BULAN[m - 1] + " " + y;
   const sel = $("ccSel");
@@ -440,7 +530,7 @@ function renderPeople() {
     return `<article class="pcard">
       <div class="pimg">${ph ? `<img src="${ph}" alt="Foto ${esc(c.name)}" loading="lazy">` : `<span>${esc(initials(c.name))}</span>`}</div>
       <div class="phead"><div style="min-width:0"><div class="pname">${esc(c.name)}</div><div class="prole">${esc(c.jabatan || "Content Creator")}</div></div></div>
-      <div style="display:grid;gap:8px">${rows}</div>${plat}
+      <div class="pbrows">${rows}</div>${plat}
       <div class="pmeta"><div><b>${sum(month, "qty")}</b><span>${u} ${R.word}</span></div><div class="fd"><b>${sumFiles(month)}</b><span>file data</span></div><div class="ot"><b>${fmt(sumOt(month))}j</b><span>lembur</span></div><div class="kd"><b>${month.filter(e => e.kendala).length}</b><span>kendala</span></div><div class="ab" title="${STATUS.map(k => k + " " + ac[k]).join(", ")}"><b>${an}</b><span>${an ? absShort(ac) : "absen"}</span></div></div>
       <div class="pfoot"><span class="last">${lf ? "Terakhir mengisi " + shortD(ds(lf)) + " " + pad(lf.getHours()) + ":" + pad(lf.getMinutes()) : `${days ? "" : "Belum mengisi " + R.word}`}</span><button class="pbtn" data-open="${esc(c.id)}">Lihat report</button></div>
     </article>`;
@@ -562,20 +652,23 @@ function otSum(cc, a, b) { return sumOt(Object.values(S.entries).filter(e => e.c
 const lemburBadge = e => { const st = lstat(e); if (!st) return ""; return `<span class="oo ls-${st}" title="${LSTAT[st]}">+${fmt(e.lembur)} j${st === "acc" ? "" : " · " + LSTAT[st]}</span>`; };
 
 const AUTO = { flush: null };
+function teamDayHTML(s) {
+    const list = membersInScope(), filled = [], notyet = [];
+    const absent = [];
+    list.forEach(c => { const es = ents(s, s, { cc: c.id, brand: S.brandF }).sort((a, b) => CODES.indexOf(a.brand) - CODES.indexOf(b.brand)); const a = absOf(c.id, s); if (es.length) filled.push([c, es]); else if (a) absent.push([c, a]); else notyet.push([c, es]); });
+    const all = ents(s, s);
+    return `<div class="dhead"><span class="dayname">${longDate(s)}</span></div>
+      <div class="sub" style="font-size:12.5px">${sum(all, "qty")} konten · lembur ${fmt(sumOt(all))} jam · ${filled.length} dari ${list.length} orang sudah mengisi</div>
+      ${filled.length ? `<ul class="dlist">${filled.map(([c, es]) => `<li class="ditem">${ava(c, "sm")}<span class="nm">${esc(c.name)} <span class="tt" style="font-weight:500">· ${esc(c.jabatan || "")}</span></span><div class="body">${es.map(e => entryBlock(e, c)).join("")}</div></li>`).join("")}</ul>` : `<div class="empty">Belum ada yang mengisi report tanggal ini.</div>`}
+      ${absent.length ? `<div class="notyet"><b>Tidak hadir:</b> ${absent.map(([c, a]) => `${esc(c.name)} <span class="abdg st-${a.status}">${a.status}</span>${a.note ? ` <span class="tt">${esc(a.note)}</span>` : ""}`).join(", ")}</div>` : ""}
+      ${notyet.length ? `<div class="notyet"><b>Belum mengisi:</b> ${notyet.map(([c]) => esc(c.name)).join(", ")}</div>` : ""}`;
+}
 function renderDay() {
   const p = $("dayPanel"), s = S.sel; AUTO.flush = null;
   if (!workers().length) { p.innerHTML = `<div class="dayname">Mulai di sini</div><div class="empty">${S.isAdmin ? "Belum ada anggota. Buka <b>Pengaturan atasan</b> di bawah, lalu isi nama, jabatan, brand dan Gmail." : "Daftar anggota belum diisi atasan."}</div>`; return; }
 
   if (!S.view) {
-    const list = membersInScope(), filled = [], notyet = [];
-    const absent = [];
-    list.forEach(c => { const es = ents(s, s, { cc: c.id, brand: S.brandF }).sort((a, b) => CODES.indexOf(a.brand) - CODES.indexOf(b.brand)); const a = absOf(c.id, s); if (es.length) filled.push([c, es]); else if (a) absent.push([c, a]); else notyet.push([c, es]); });
-    const all = ents(s, s);
-    p.innerHTML = `<div class="dhead"><span class="dayname">${longDate(s)}</span></div>
-      <div class="sub" style="font-size:12.5px">${sum(all, "qty")} konten · lembur ${fmt(sumOt(all))} jam · ${filled.length} dari ${list.length} orang sudah mengisi</div>
-      ${filled.length ? `<ul class="dlist">${filled.map(([c, es]) => `<li class="ditem">${ava(c, "sm")}<span class="nm">${esc(c.name)} <span class="tt" style="font-weight:500">· ${esc(c.jabatan || "")}</span></span><div class="body">${es.map(e => entryBlock(e, c)).join("")}</div></li>`).join("")}</ul>` : `<div class="empty">Belum ada yang mengisi report tanggal ini.</div>`}
-      ${absent.length ? `<div class="notyet"><b>Tidak hadir:</b> ${absent.map(([c, a]) => `${esc(c.name)} <span class="abdg st-${a.status}">${a.status}</span>${a.note ? ` <span class="tt">${esc(a.note)}</span>` : ""}`).join(", ")}</div>` : ""}
-      ${notyet.length ? `<div class="notyet"><b>Belum mengisi:</b> ${notyet.map(([c]) => esc(c.name)).join(", ")}</div>` : ""}`;
+    p.innerHTML = teamDayHTML(s);
     return;
   }
 
@@ -775,7 +868,10 @@ function renderAlert() {
   document.documentElement.style.setProperty("--abh", h && innerWidth >= 760 ? bar.offsetHeight + "px" : "0px");
 }
 function renderAll() {
+  document.body.classList.toggle("home", !S.view);
   renderAlert();
+  renderRail();
+  renderSide();
   renderRange();
   renderHero(); renderNav(); renderOtPanel(); renderPeople(); renderPersonTop(); renderCal(); renderSummary();
   const key = [S.view, S.sel, curBrand(), S.ccs.length, S.isAdmin].join("|"), dp = $("dayPanel");

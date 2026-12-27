@@ -11,9 +11,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
+<aside class="rail" id="rail" hidden aria-label="Menu samping"></aside>
 <div class="page" id="top">
   <div id="alertBar" class="alertbar" hidden role="status" aria-live="polite"></div>
   <nav class="nav" id="nav" hidden aria-label="Navigasi">
@@ -40,6 +42,21 @@
     <p class="bgnote">Pilihan background hanya berlaku di perangkat ini. Foto sendiri otomatis diperkecil supaya ringan.</p>
     <input type="file" id="bgIn" accept="image/*" hidden>
   </div>
+
+
+
+
+  <section class="gate" id="gate">
+    <div class="gatebox">
+      <h2 id="gateTitle">Masuk ke Daily Report</h2>
+      <p class="sub" id="gateText">Gunakan akun Gmail yang sudah didaftarkan atasan. Cukup sekali, perangkat ini akan diingat selama 90 hari.</p>
+      <div id="gbtn" class="gbtn"></div>
+    </div>
+  </section>
+
+  <main id="app" hidden>
+  <div class="shell">
+   <div class="mainc">
   <header class="hero person" id="hero">
     <div class="hero-in"><div class="hero-l">
       <span class="hpill">Divisi Creative Indogroup</span>
@@ -47,8 +64,6 @@
       <p class="hsub">Laporan harian tim konten, desain grafis dan admin.</p>
     </div></div>
   </header>
-
-
   <div class="bchiprow" id="brandChips" hidden role="group" aria-label="Filter brand"></div>
   <div class="rkbar" id="rkBar" hidden>
     <span class="rklbl">Rentang rekap</span>
@@ -68,19 +83,9 @@
         <p class="rkhint" id="rkHint">Klik tanggal awal, lalu tanggal akhir.</p></div>
     </div>
   </div>
-
   <div id="notice" class="notice" hidden></div>
   <div id="unsent" class="notice unsent" hidden role="status"><span></span><button type="button" class="mini" id="unsentBtn">Kirim sekarang</button></div>
 
-  <section class="gate" id="gate">
-    <div class="gatebox">
-      <h2 id="gateTitle">Masuk ke Daily Report</h2>
-      <p class="sub" id="gateText">Gunakan akun Gmail yang sudah didaftarkan atasan. Cukup sekali, perangkat ini akan diingat selama 90 hari.</p>
-      <div id="gbtn" class="gbtn"></div>
-    </div>
-  </section>
-
-  <main id="app" hidden>
     <!-- BERANDA -->
     <div id="homeView">
       <section class="card otpanel" id="otPanel" hidden aria-labelledby="hOt">
@@ -105,7 +110,6 @@
       </section>
       <section class="stats" id="stats"></section>
     </div>
-
     <section class="sec" id="kalender">
       <h2 class="stitle"><b>Kalender</b> konten</h2>
       <p class="ssub" id="calSub"></p>
@@ -124,6 +128,11 @@
         <div class="card daycard" id="dayPanel" aria-live="polite"></div>
       </div>
     </section>
+   </div>
+   <aside class="side" id="side" aria-label="Ringkasan"></aside>
+  </div>
+
+
 
     <section class="sec woodband" id="brand">
       <h2 class="stitle"><b>Rekap</b> per brand</h2>
