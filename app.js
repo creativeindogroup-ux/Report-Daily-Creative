@@ -203,6 +203,12 @@ const inside = (e, ...els) => { const p = e.composedPath(); return els.some(el =
 document.addEventListener("click", e => { if (!$("rkPop").hidden && !inside(e, $("rkPop"), $("rkDate"), document.querySelector("[data-rk=custom]"))) toggleRkPop(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("rkPop").hidden) { toggleRkPop(false); $("rkDate").focus(); } });
 
+/* ---------------- kunci zoom: layout tetap seperti desain ----------------
+   Ctrl/⌘ + scroll, cubit di trackpad, dan Ctrl/⌘ + / − diblokir. Ctrl/⌘ + 0 tetap boleh untuk kembali ke 100%. */
+window.addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_"].includes(e.key)) e.preventDefault(); });
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+
 /* ---------------- background pilihan sendiri (disimpan di perangkat ini) ---------------- */
 const BGS = [
   { id: "abu", name: "Abu 3D", src: "bg/abu.jpg", t: "bg/t_abu.jpg" },
