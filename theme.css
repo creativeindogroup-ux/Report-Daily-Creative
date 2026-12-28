@@ -236,3 +236,58 @@ body.rail-min .ritem{justify-content:center;padding:0}
   body.home #kalender .ssub::after{content:""}
 }
 @media (max-width:1100px){.nav{flex-wrap:wrap}}
+
+/* =====================================================================
+   BANNER ALA SPOTIFY: pita rendah, cover 16:9 utuh di kanan memudar ke kiri,
+   judul tebal besar, baris aksi dengan tombol bulat besar, kepala daftar seperti tracklist
+   ===================================================================== */
+.hero.home.sp{display:grid;gap:0;padding:0;overflow:hidden;border-radius:var(--r-xl);border:1px solid var(--line);aspect-ratio:auto;min-height:0;max-width:none;
+  background:linear-gradient(180deg,rgba(38,70,74,.92),rgba(18,30,34,.92));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.hero.home.sp::after{display:none}
+.sp-head{position:relative;height:clamp(210px,19vw,290px);display:flex;align-items:flex-end}
+.sp-art{position:absolute;top:0;right:0;bottom:0;aspect-ratio:16/9;background:var(--cover) center/cover no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 30%,#000 62%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 30%,#000 62%)}
+.sp-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(18,30,34,.55),transparent 45%)}
+.hero.sp.nocover .sp-art{background:radial-gradient(80% 90% at 70% 30%,rgba(159,227,198,.35),transparent 70%);display:grid;place-items:center}
+.sp-art span{position:relative;z-index:1;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:6px 12px}
+.sp-txt{position:relative;z-index:1;padding:0 clamp(18px,2.2vw,30px) clamp(16px,1.8vw,24px);display:grid;gap:6px;max-width:min(58%,640px)}
+.sp-kicker{font-size:13px;font-weight:600;color:#fff}
+.hero.sp h1{font-size:clamp(32px,3.6vw,60px);font-weight:800;letter-spacing:-.05em;line-height:.95;color:#fff;margin:2px 0 6px;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.sp-sub{margin:0;font-size:13.5px;font-weight:600;color:#fff}
+.sp-meta{margin:0;display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink-2);flex-wrap:wrap}
+.sp-meta b{color:#fff}
+.sp-dot svg{width:20px;height:20px;color:var(--mint);display:block}
+.sp-note{margin:0;font-size:12.5px;color:var(--muted)}
+.sp-actions{display:flex;align-items:center;gap:18px;padding:16px clamp(18px,2.2vw,30px) 18px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,0))}
+.sp-play{width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--mint);color:#0f2620;cursor:pointer;flex:none;
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+.sp-play svg{width:24px;height:24px;fill:currentColor;margin-left:2px}
+.sp-play:hover{transform:scale(1.05);background:#b4efd5}
+.sp-thumb{width:38px;height:38px;border-radius:8px;background:var(--cover) center/cover,rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);flex:none}
+.hero.sp.nocover .sp-thumb{display:none}
+.sp-ico{width:38px;height:38px;border:0;background:none;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0}
+.sp-ico:hover{color:#fff;transform:scale(1.06)}
+.sp-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sp-list{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.sp-list:hover{color:#fff}
+.sp-list svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.sp-play:hover,.sp-ico:hover{transform:none}}
+@media (max-width:760px){.sp-head{height:auto;min-height:230px}.sp-art{left:0;width:auto;aspect-ratio:auto;-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 70%);mask-image:linear-gradient(0deg,transparent 0%,#000 70%);opacity:.75}.sp-txt{max-width:none;padding-top:90px}.sp-actions{gap:10px}.sp-list{display:none}}
+
+/* daftar creator seperti tracklist */
+.sp-thead{display:grid;grid-template-columns:22px 52px minmax(120px,1fr) minmax(170px,1.3fr) minmax(190px,1.2fr) minmax(130px,auto);gap:6px 16px;
+  padding:0 16px 8px 12px;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.sp-thead span:first-child{text-align:center}
+.sp-thead .r{text-align:right}
+.people .pcard{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:10px}
+.people .pcard:hover{background:rgba(255,255,255,.07)}
+.people{gap:2px;padding:10px 8px;border-radius:var(--r-lg);background:rgba(16,26,30,.55);border:1px solid var(--line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@media (max-width:1500px){.sp-thead{display:none}}
+
+/* banner 7:3 (rasio header Spotify): foto cover memenuhi seluruh banner */
+.sp-head{height:auto;aspect-ratio:7/3}
+.sp-art{left:0;aspect-ratio:auto;width:auto;background-position:center;-webkit-mask-image:none;mask-image:none}
+.sp-art::after{background:linear-gradient(90deg,rgba(10,18,22,.78) 0%,rgba(10,18,22,.35) 40%,rgba(10,18,22,0) 70%),linear-gradient(0deg,rgba(10,18,22,.75) 0%,rgba(10,18,22,0) 55%)}
+.sp-txt{max-width:min(62%,680px)}
+#cropCv.wide{aspect-ratio:7/3}
+@media (max-width:760px){.sp-head{aspect-ratio:auto;min-height:240px}.sp-art{opacity:1}.sp-txt{max-width:none;padding-top:110px}}

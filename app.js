@@ -307,9 +307,9 @@ async function openCropper(cc, file) {
   if (!file || !/^image\//.test(file.type)) { toast("Pilih file gambar (JPG/PNG)"); return; }
   try { CROP.img = await loadImage(file); } catch (e) { toast("Gambar tidak bisa dibuka, coba file JPG/PNG lain"); return; }
   CROP.cc = cc; CROP.zoom = 1; CROP.x = 0; CROP.y = 0; CROP.ptrs.clear();
-  const isCover = cc === "__cover"; CROP.w = VP; CROP.h = isCover ? Math.round(VP * 9 / 16) : VP;
+  const isCover = cc === "__cover"; CROP.w = VP; CROP.h = isCover ? Math.round(VP * 3 / 7) : VP;
   const cv = $("cropCv"); cv.width = CROP.w; cv.height = CROP.h; cv.classList.toggle("wide", isCover);
-  const c = ccById(cc); $("cropTitle").textContent = isCover ? "Atur cover beranda (16:9)" : "Atur foto" + (c ? " " + c.name : "") + " (1:1)";
+  const c = ccById(cc); $("cropTitle").textContent = isCover ? "Atur cover beranda (7:3)" : "Atur foto" + (c ? " " + c.name : "") + " (1:1)";
   $("cropModal").hidden = false; document.body.style.overflow = "hidden"; cropRender(); $("cropSave").focus();
 }
 function closeCropper() { $("cropModal").hidden = true; document.body.style.overflow = ""; CROP.img = null; }
@@ -441,12 +441,25 @@ function renderHero() {
   h.style.setProperty("--cover", cover ? `url("${cover}")` : "none");
   if (!S.view) {
     const me = ccById(S.me), es = ents(R.first, R.last, { cc: "", brand: S.brandF }).filter(e => roleOf(ccById(e.cc)) !== "sup");
-    h.className = "hero home banner" + (cover ? "" : " nocover");
-    h.innerHTML = `<div class="bn-in"><span class="bn-badge">${CHECK}Divisi Creative Indo Group</span>
-      <h1>Daily Report Creative</h1>
-      <div class="bn-row"><span class="bn-meta">${esc(greeting())} · <b>${sum(es, "qty")}</b> konten ${R.word} · ${workers().length} anggota</span><span class="grow"></span>
-        ${me && roleOf(me) !== "sup" ? `<button class="pbtn cta" data-open="${esc(me.id)}">Isi report saya</button>` : `<a class="pbtn ghostw" href="#rekap">Lihat rekap tim</a>`}
-        ${S.isAdmin ? `<button class="bn-btn" data-photo="__cover">${cover ? "Ganti cover" : "Tambah cover"}</button>` : ""}</div></div>`;
+    const canFill = me && roleOf(me) !== "sup";
+    h.className = "hero home sp" + (cover ? "" : " nocover");
+    h.innerHTML = `<div class="sp-head">
+        <div class="sp-art" role="img" aria-label="Cover tim">${cover ? "" : `<span>Tambahkan cover tim (7:3 · ideal 2660 × 1140 px)</span>`}</div>
+        <div class="sp-txt"><span class="sp-kicker">Dashboard tim</span>
+          <h1>Daily Report Creative</h1>
+          <p class="sp-sub">Divisi Creative Indo Group · 7 brand batik</p>
+          <p class="sp-meta"><span class="sp-dot">${CHECK}</span>${esc(greeting())} · <b>${sum(es, "qty")} konten</b> ${esc(R.word)}, ${workers().length} anggota</p>
+          <p class="sp-note">Rekap konten video, desain grafis, upload admin dan file data · ${esc(R.label)}</p></div></div>
+      <div class="sp-actions">
+        ${canFill ? `<button class="sp-play" data-open="${esc(me.id)}" aria-label="Isi report saya" title="Isi report saya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>`
+          : `<a class="sp-play" href="#rekap" aria-label="Lihat rekap tim" title="Lihat rekap tim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></a>`}
+        <span class="sp-thumb" aria-hidden="true"></span>
+        ${S.sheetUrl ? `<button class="sp-ico" data-spact="sheet" title="Buka Google Sheets" aria-label="Buka Google Sheets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></button>` : ""}
+        <button class="sp-ico" data-spact="export" title="Export Excel" aria-label="Export Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v9M8 12.5l4 4 4-4"/></svg></button>
+        <button class="sp-ico" data-spact="bg" title="Ganti background" aria-label="Ganti background"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
+        ${S.isAdmin ? `<button class="sp-ico" data-photo="__cover" title="${cover ? "Ganti cover" : "Tambah cover"}" aria-label="${cover ? "Ganti cover" : "Tambah cover"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v8M8 12h8"/></svg></button>` : ""}
+        <span class="grow"></span><a class="sp-list" href="#rekap">Rekap per nama <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></a>
+      </div>`;
     return;
   }
   const c = ccById(S.view); if (!c) return;
@@ -486,6 +499,12 @@ function renderSide() {
   if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
 }
 document.addEventListener("click", e => {
+  const a = e.target.closest("[data-spact]"); if (!a) return;
+  if (a.dataset.spact === "sheet") $("sheetBtn").click();
+  else if (a.dataset.spact === "export") $("exportBtn").click();
+  else { e.stopPropagation(); toggleBgPop(); }
+});
+document.addEventListener("click", e => {
   const k = e.target.closest("[data-kd-cc]"); if (!k) return;
   S.sel = k.dataset.kdD; S.month = S.sel.slice(0, 7); openView(k.dataset.kdCc); refresh();
   setTimeout(() => $("dayPanel").scrollIntoView({ behavior: RM, block: "start" }), 60);
@@ -511,7 +530,8 @@ function renderPeople() {
   $("rekapSub").textContent = `${R.label} · target minggu ${shortD(wk)} – ${shortD(add(wk, 6))}${S.brandF ? " · brand " + S.brandF + " (" + BNAME[S.brandF] + ")" : ""}`;
   const list = membersInScope();
   if (!list.length) { $("people").innerHTML = `<div class="emptyband">${!workers().length ? (S.isAdmin ? "Belum ada anggota. Tambahkan di Pengaturan atasan di bawah." : "Daftar anggota belum diisi atasan.") : "Belum ada anggota yang memegang brand ini."}</div>`; return; }
-  $("people").innerHTML = list.map(c => {
+  const R2 = rekap();
+  $("people").innerHTML = `<div class="sp-thead" aria-hidden="true"><span>#</span><span></span><span>Nama</span><span>Target minggu ini</span><span>Rekap ${esc(R2.word)}</span><span class="r">Terakhir mengisi</span></div>` + list.map(c => {
     const role = roleOf(c), u = UNIT[role], bs = S.brandF ? [S.brandF] : homeBrands(c);
     const sc = { cc: c.id, brand: S.brandF };
     const month = ents(first, last, sc);
